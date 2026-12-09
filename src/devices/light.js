@@ -1,112 +1,117 @@
 // -----------------------------------------------------------------------------
-// Device type: DIMMABLE LIGHT
-// Illustrates a device with SEVERAL controllable features: on/off + brightness.
-// A single onSetValue callback handles the whole device and routes per feature.
+// Device type: LEPRO LIGHT (bulb or LED strip).
+//
+// One Gladys device per light of the Lepro account. Its external id is built
+// from the `did` the Lepro cloud gives the light, never from its name: Gladys
+// keys the device, its history and the scenes on it.
+//
+// Features: power, brightness (0-100 %), colour (0xRRGGBB) and, for the
+// lights with a white channel, the colour temperature in mireds.
 // -----------------------------------------------------------------------------
 
 import {
-  createLogger,
   DEVICE_FEATURE_CATEGORIES,
   DEVICE_FEATURE_TYPES,
   DEVICE_FEATURE_UNITS,
 } from '@gladysassistant/integration-sdk';
+import {
+  MIRED_MAX,
+  MIRED_MIN,
+  brightnessCommand,
+  colorCommandFor,
+  powerCommand,
+  temperatureCommand,
+  toGladysValues,
+} from '../lepro/protocol.js';
 
-const DEVICE_TYPE = 'light';
+export const DEVICE_TYPE = 'light';
 
-const logger = createLogger({ name: DEVICE_TYPE });
-
-// Unique id coming from the external platform (simulated here).
-const PLATFORM_DEVICE_ID = 'bulb-4d9e01';
-
-const FEATURE = {
-  ON_OFF: 'on-off',
+// Feature keys: forever, like the external ids built from them.
+export const FEATURE = {
+  POWER: 'power',
   BRIGHTNESS: 'brightness',
+  COLOR: 'color',
+  TEMPERATURE: 'temperature',
 };
 
-// In-memory reflection of the real device state.
-let isOn = false;
-let brightness = 50;
+export function lightIds(gladys, did) {
+  return gladys.externalIds(DEVICE_TYPE, did);
+}
 
-export const light = {
-  key: DEVICE_TYPE,
+/**
+ * The Discovery payload of one light.
+ * @param {object} light a device of LeproCloud.devices
+ */
+export function buildLightDevice(gladys, light) {
+  const ids = lightIds(gladys, light.did);
+  const feature = (key, name, type, min, max) => ({
+    name,
+    external_id: ids.feature(key),
+    category: DEVICE_FEATURE_CATEGORIES.LIGHT,
+    type,
+    min,
+    max,
+    read_only: false,
+    has_feedback: true,
+    keep_history: key === FEATURE.POWER,
+  });
+  const features = [
+    feature(FEATURE.POWER, 'Power', DEVICE_FEATURE_TYPES.LIGHT.BINARY, 0, 1),
+    {
+      ...feature(FEATURE.BRIGHTNESS, 'Brightness', DEVICE_FEATURE_TYPES.LIGHT.BRIGHTNESS, 0, 100),
+      unit: DEVICE_FEATURE_UNITS.PERCENT,
+    },
+    feature(FEATURE.COLOR, 'Color', DEVICE_FEATURE_TYPES.LIGHT.COLOR, 0, 0xffffff),
+  ];
+  if (light.caps.colorTemperature) {
+    features.push(
+      feature(
+        FEATURE.TEMPERATURE,
+        'Color temperature',
+        DEVICE_FEATURE_TYPES.LIGHT.TEMPERATURE,
+        MIRED_MIN,
+        MIRED_MAX,
+      ),
+    );
+  }
+  const params = [{ name: 'model', value: light.series || 'unknown' }];
+  if (light.firmware) {
+    params.push({ name: 'firmware', value: String(light.firmware) });
+  }
+  return { name: light.name, external_id: ids.device, features, params };
+}
 
-  deviceExternalId(gladys) {
-    return gladys.externalIds(DEVICE_TYPE, PLATFORM_DEVICE_ID).device;
-  },
+/** The states of a light, in the publishChangedStates format. */
+export function lightStates(gladys, light) {
+  const ids = lightIds(gladys, light.did);
+  return Object.entries(toGladysValues(light.state, light.caps)).map(([key, state]) => ({
+    device_feature_external_id: ids.feature(key),
+    state,
+  }));
+}
 
-  buildDevice(gladys) {
-    const ids = gladys.externalIds(DEVICE_TYPE, PLATFORM_DEVICE_ID);
-    return {
-      name: 'Living room light',
-      external_id: ids.device,
-      features: [
-        {
-          name: 'On/Off',
-          external_id: ids.feature(FEATURE.ON_OFF),
-          category: DEVICE_FEATURE_CATEGORIES.LIGHT,
-          type: DEVICE_FEATURE_TYPES.LIGHT.BINARY,
-          min: 0,
-          max: 1,
-          read_only: false,
-          has_feedback: true,
-          keep_history: true,
-        },
-        {
-          name: 'Brightness',
-          external_id: ids.feature(FEATURE.BRIGHTNESS),
-          category: DEVICE_FEATURE_CATEGORIES.LIGHT,
-          type: DEVICE_FEATURE_TYPES.LIGHT.BRIGHTNESS,
-          unit: DEVICE_FEATURE_UNITS.PERCENT,
-          min: 0,
-          max: 100,
-          read_only: false,
-          has_feedback: true,
-          keep_history: true,
-        },
-      ],
-    };
-  },
+/** The feature key of a feature external id of this light, or undefined. */
+export function featureKeyOf(gladys, light, featureExternalId) {
+  const ids = lightIds(gladys, light.did);
+  return Object.values(FEATURE).find((key) => ids.feature(key) === featureExternalId);
+}
 
-  // Used by the `identify` manifest action (see the dynamic device select in
-  // gladys-assistant-integration.json): make THIS physical device signal
-  // itself so the user can spot it among identical hardware.
-  async identify() {
-    logger.info('Identify: blinking the bulb');
-    // ------------------------------------------------------------------ //
-    // DO THE WORK: make the bulb blink without changing its final state.
-    // e.g. await zigbee.set(ieeeAddr, { effect: 'blink' });
-    // ------------------------------------------------------------------ //
-  },
-
-  async onSetValue(gladys, { feature, value }) {
-    const ids = gladys.externalIds(DEVICE_TYPE, PLATFORM_DEVICE_ID);
-
-    if (feature.external_id === ids.feature(FEATURE.ON_OFF)) {
-      const on = value === 1;
-      logger.info(`Power: ${isOn ? 'ON' : 'OFF'} -> ${on ? 'ON' : 'OFF'}`);
-      // -------------------------------------------------------------- //
-      // DO THE WORK: turn the bulb on/off.
-      // e.g. await zigbee.set(ieeeAddr, { state: on ? 'ON' : 'OFF' });
-      // -------------------------------------------------------------- //
-      isOn = on;
-      await gladys.publishState(feature.external_id, on ? 1 : 0);
-      return;
-    }
-
-    if (feature.external_id === ids.feature(FEATURE.BRIGHTNESS)) {
-      const level = Math.max(0, Math.min(100, value));
-      logger.info(`Brightness: ${brightness}% -> ${level}%`);
-      // -------------------------------------------------------------- //
-      // DO THE WORK: set the brightness (often needs converting to the
-      // hardware scale, e.g. 0-254 for Zigbee).
-      // e.g. await zigbee.set(ieeeAddr, { brightness: Math.round(level / 100 * 254) });
-      // -------------------------------------------------------------- //
-      brightness = level;
-      isOn = level > 0;
-      await gladys.publishState(feature.external_id, level);
-      return;
-    }
-
-    logger.warn(`Unknown feature: ${feature.external_id}`);
-  },
-};
+/**
+ * The Lepro command (`d` properties) for a value set from Gladys, or null
+ * when the light cannot do it.
+ */
+export function commandFor(light, featureKey, value) {
+  const { state, caps } = light;
+  switch (featureKey) {
+    case FEATURE.POWER:
+      return powerCommand(state, caps, Number(value) === 1);
+    case FEATURE.BRIGHTNESS:
+      return brightnessCommand(state, caps, value);
+    case FEATURE.COLOR:
+      return colorCommandFor(state, caps, value);
+    case FEATURE.TEMPERATURE:
+      return temperatureCommand(state, caps, value);
+    default:
+      return null;
+  }
+}

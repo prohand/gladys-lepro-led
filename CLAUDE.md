@@ -32,14 +32,20 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/service.js                    Lepro cloud session <-> Gladys (discovery, states, triggers, commands)
+src/lepro/api.js                  Lepro REST API (login, region, profile, homes, devices)
+src/lepro/mqtt.js                 minimal MQTT 3.1.1 client over TLS (no dependency)
+src/lepro/protocol.js             light properties d1..d60 <-> Gladys values, command builders
+src/lepro/cloud.js                Lepro session: REST + MQTT broker, light states
+src/devices/index.js              registry helpers (discovery payload, transports, trigger keys)
+src/devices/light.js              the Gladys light device (features, commands)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/actions.js                    Configuration buttons (manifest `actions`)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/i18n.js                       texts shown by the code, in en/fr/de/es
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+docs/en.md, fr.md, de.md, es.md   user documentation, re-hosted by Gladys (mandatory)
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```

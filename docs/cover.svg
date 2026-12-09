@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14112b"/>
+      <stop offset="1" stop-color="#241a4a"/>
+    </linearGradient>
+    <linearGradient id="strip" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff3b5c"/>
+      <stop offset="0.2" stop-color="#ff9f1c"/>
+      <stop offset="0.4" stop-color="#ffe74c"/>
+      <stop offset="0.6" stop-color="#3ddc84"/>
+      <stop offset="0.8" stop-color="#2fb5ff"/>
+      <stop offset="1" stop-color="#a45bff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd76a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd76a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="534" fill="url(#bg)"/>
+
+  <!-- Bulb with its glow -->
+  <circle cx="400" cy="170" r="130" fill="url(#glow)"/>
+  <path d="M400 80 C352 80 318 116 318 160 C318 190 334 210 350 228 C360 240 364 250 364 262 L436 262 C436 250 440 240 450 228 C466 210 482 190 482 160 C482 116 448 80 400 80 Z"
+        fill="#ffd76a"/>
+  <path d="M372 196 L390 222 L400 204 L410 222 L428 196" fill="none" stroke="#c98a12" stroke-width="6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="366" y="268" width="68" height="12" rx="6" fill="#c9cbe0"/>
+  <rect x="370" y="284" width="60" height="12" rx="6" fill="#a9abc4"/>
+  <rect x="382" y="300" width="36" height="10" rx="5" fill="#8a8ca8"/>
+
+  <!-- Rays -->
+  <g stroke="#ffd76a" stroke-width="8" stroke-linecap="round" opacity="0.85">
+    <line x1="400" y1="34" x2="400" y2="58"/>
+    <line x1="290" y1="78" x2="306" y2="94"/>
+    <line x1="510" y1="78" x2="494" y2="94"/>
+    <line x1="252" y1="168" x2="276" y2="168"/>
+    <line x1="524" y1="168" x2="548" y2="168"/>
+  </g>
+
+  <!-- LED strip -->
+  <rect x="120" y="346" width="560" height="26" rx="13" fill="#0c0a1c"/>
+  <rect x="126" y="352" width="548" height="14" rx="7" fill="url(#strip)"/>
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="150" cy="359" r="4"/><circle cx="190" cy="359" r="4"/><circle cx="230" cy="359" r="4"/>
+    <circle cx="270" cy="359" r="4"/><circle cx="310" cy="359" r="4"/><circle cx="350" cy="359" r="4"/>
+    <circle cx="390" cy="359" r="4"/><circle cx="430" cy="359" r="4"/><circle cx="470" cy="359" r="4"/>
+    <circle cx="510" cy="359" r="4"/><circle cx="550" cy="359" r="4"/><circle cx="590" cy="359" r="4"/>
+    <circle cx="630" cy="359" r="4"/>
+  </g>
+
+  <!-- Name -->
+  <text x="400" y="456" text-anchor="middle" font-family="DejaVu Sans, Verdana, Arial, sans-serif"
+        font-size="74" font-weight="bold" fill="#ffffff" letter-spacing="2">Lepro LED</text>
+  <text x="400" y="500" text-anchor="middle" font-family="DejaVu Sans, Verdana, Arial, sans-serif"
+        font-size="24" fill="#b9b4e0">Bulbs &amp; strips · Gladys Assistant</text>
+</svg>
