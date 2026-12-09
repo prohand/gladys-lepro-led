@@ -2,7 +2,7 @@
   "name": "gladys-lepro-led",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Lepro LED bulbs and strips in Gladys Assistant, through the Lepro cloud.",
   "type": "module",
   "main": "index.js",
   "scripts": {

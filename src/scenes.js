@@ -1,41 +1,32 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+// Each handler receives the RESOLVED fields (scene variables substituted,
+// defaults applied, validated by the core) and resolves the declared
+// `outputs`. Throwing fails this action only: the scene logs it and goes on.
+// No scene event is ever fired as a consequence of an action (a scene bound
+// to it would loop through the integration).
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// The scene TRIGGERS (`light_offline`, `light_online`) are fired by the
+// service when a light changes state, see src/service.js.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  // Strip effect (breath, gradient, wave...). The bulbs have none: `applied`
+  // tells the scene author, instead of failing the scene.
+  async set_effect(service, { fields }) {
+    logger.info(`Scene action set_effect <- ${fields.device} ${fields.effect}`);
+    const applied = service.setEffect(fields.device, fields.effect, Number(fields.speed ?? 50));
+    return { applied };
+  },
+
+  // Re-read the light list and every light state now.
+  async refresh_lights(service) {
+    logger.info('Scene action refresh_lights');
+    return service.refresh();
   },
 };
